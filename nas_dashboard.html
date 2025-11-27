@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎬 Feeldiz NAS 모니터링</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body { 
+            font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, sans-serif; 
+            margin: 0; 
+            padding: 20px; 
+            background-color: #f5f5f7;
+        }
+        .header { 
+            text-align: center; 
+            margin-bottom: 30px; 
+            color: #1d1d1f;
+        }
+        .stats-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+            gap: 20px; 
+            margin-bottom: 30px; 
+        }
+        .stat-card { 
+            background: white; 
+            padding: 20px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+            text-align: center;
+        }
+        .stat-number { 
+            font-size: 2em; 
+            font-weight: bold; 
+            color: #007AFF; 
+        }
+        .chart-container { 
+            background: white; 
+            padding: 20px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+            margin-bottom: 20px; 
+        }
+        .archive-alert { 
+            background: #FF3B30; 
+            color: white; 
+            padding: 15px; 
+            border-radius: 8px; 
+            margin-bottom: 20px; 
+            font-size: 1.1em;
+            text-align: center;
+        }
+        .folder-list { 
+            background: white; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+        }
+        .folder-item { 
+            padding: 15px 20px; 
+            border-bottom: 1px solid #f0f0f0; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+        }
+        .folder-item:last-child { border-bottom: none; }
+        .folder-item.archive-needed { 
+            background-color: #FFF2F0; 
+            border-left: 5px solid #FF3B30; 
+        }
+        .folder-name { 
+            font-weight: 600; 
+            color: #1d1d1f;
+            font-size: 1.1em;
+        }
+        .folder-details { 
+            text-align: right; 
+            font-size: 0.9em; 
+            color: #666;
+        }
+        .archive-badge { 
+            background: #FF3B30; 
+            color: white; 
+            padding: 4px 8px; 
+            border-radius: 12px; 
+            font-size: 0.8em; 
+            margin-left: 10px;
+        }
+        .refresh-btn { 
+            position: fixed; 
+            bottom: 20px; 
+            right: 20px; 
+            background: #007AFF; 
+            color: white; 
+            border: none; 
+            padding: 15px 20px; 
+            border-radius: 25px; 
+            cursor: pointer; 
+            font-size: 1em;
+            box-shadow: 0 4px 12px rgba(0,122,255,0.3);
+        }
+        .loading { 
+            text-align: center; 
+            padding: 40px; 
+            font-size: 1.2em; 
+            color: #666;
+        }
+        .error { 
+            background: #FF3B30; 
+            color: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            text-align: center; 
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎬 Feeldiz NAS Storage Monitor</h1>
+        <p>Seoul Movie Works & DI Studio</p>
+        <p id="last-update"></p>
+    </div>
+
+    <div id="loading" class="loading">
+        📊 데이터 로딩 중...
+    </div>
+
+    <div id="content" style="display: none;">
+        <div id="stats" class="stats-grid"></div>
+        <div id="archive-alerts"></div>
+        <div id="usage-chart" class="chart-container"></div>
+        <div id="folder-chart" class="chart-container"></div>
+        <div id="folder-list" class="folder-list"></div>
+    </div>
+
+    <button class="refresh-btn" onclick="loadData()">🔄 새로고침</button>
+
+    <script>
+        let reportData = null;
+
+        async function loadData() {
+            const loadingDiv = document.getElementById('loading');
+            const contentDiv = document.getElementById('content');
+            
+            loadingDiv.style.display = 'block';
+            contentDiv.style.display = 'none';
+
+            try {
+                const response = await fetch('nas_report.json');
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                reportData = await response.json();
+                updateDashboard();
+                
+                loadingDiv.style.display = 'none';
+                contentDiv.style.display = 'block';
+                
+                // 마지막 업데이트 시간 표시
+                const updateTime = new Date(reportData.timestamp).toLocaleString('ko-KR');
+                document.getElementById('last-update').textContent = `마지막 업데이트: ${updateTime}`;
+                
+            } catch (error) {
+                console.error('데이터 로드 실패:', error);
+                loadingDiv.innerHTML = `
+                    <div class="error">
+                        ❌ 데이터를 불러올 수 없습니다.<br>
+                        Python 스크립트를 먼저 실행해주세요.<br>
+                        <small>에러: ${error.message}</small>
+                    </div>
+                `;
+            }
+        }
+
+        function updateDashboard() {
+            if (!reportData) return;
+
+            updateStats();
+            updateAlerts();
+            updateUsageChart();
+            updateFolderChart();
+            updateFolderList();
+        }
+
+        function updateStats() {
+            const { disk_usage, total_folders, archive_candidates } = reportData;
+            
+            document.getElementById('stats').innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-number">${disk_usage.total_tb}TB</div>
+                    <div>전체 용량</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">${disk_usage.used_tb}TB</div>
+                    <div>사용 중 (${disk_usage.usage_percent}%)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">${disk_usage.free_tb}TB</div>
+                    <div>여유 공간</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">${total_folders}</div>
+                    <div>총 폴더 수</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" style="color: #FF3B30">${archive_candidates}</div>
+                    <div>아카이빙 대상</div>
+                </div>
+            `;
+        }
+
+        function updateAlerts() {
+            const { archive_candidates } = reportData;
+            const alertsDiv = document.getElementById('archive-alerts');
+            
+            if (archive_candidates > 0) {
+                alertsDiv.innerHTML = `
+                    <div class="archive-alert">
+                        🚨 ${archive_candidates}개 폴더가 90일 이상 경과했습니다. 아카이빙을 검토해보세요.
+                    </div>
+                `;
+            } else {
+                alertsDiv.innerHTML = `
+                    <div style="background: #34C759; color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center;">
+                        ✅ 모든 폴더가 90일 이내입니다.
+                    </div>
+                `;
+            }
+        }
+
+        function updateUsageChart() {
+            const { disk_usage } = reportData;
+            
+            const data = [{
+                values: [disk_usage.used_tb, disk_usage.free_tb],
+                labels: ['사용 중', '여유 공간'],
+                type: 'pie',
+                hole: 0.4,
+                marker: {
+                    colors: ['#FF6B6B', '#4ECDC4']
+                },
+                textinfo: 'label+percent',
+                textfont: { size: 14 }
+            }];
+
+            const layout = {
+                title: {
+                    text: `💾 디스크 사용률: ${disk_usage.usage_percent}%`,
+                    font: { size: 18 }
+                },
+                showlegend: true,
+                height: 400,
+                annotations: [{
+                    text: `${disk_usage.total_tb}TB<br>Total`,
+                    showarrow: false,
+                    font: { size: 16, color: '#666' }
+                }]
+            };
+
+            Plotly.newPlot('usage-chart', data, layout, {responsive: true});
+        }
+
+        function updateFolderChart() {
+            const folders = reportData.folders.slice(0, 20); // 상위 20개만
+            
+            const colors = folders.map(f => f.needs_archive ? '#FF3B30' : '#007AFF');
+            
+            const data = [{
+                x: folders.map(f => f.name.length > 15 ? f.name.substring(0, 15) + '...' : f.name),
+                y: folders.map(f => f.size_gb),
+                type: 'bar',
+                marker: { color: colors },
+                text: folders.map(f => f.needs_archive ? '📦' : ''),
+                textposition: 'outside'
+            }];
+
+            const layout = {
+                title: '📁 폴더별 용량 (상위 20개)',
+                xaxis: { 
+                    title: '폴더명',
+                    tickangle: -45
+                },
+                yaxis: { title: '용량 (GB)' },
+                height: 500,
+                margin: { b: 150 }
+            };
+
+            Plotly.newPlot('folder-chart', data, layout, {responsive: true});
+        }
+
+        function updateFolderList() {
+            const folders = reportData.folders;
+            
+            const listHTML = folders.map(folder => `
+                <div class="folder-item ${folder.needs_archive ? 'archive-needed' : ''}">
+                    <div>
+                        <div class="folder-name">
+                            ${folder.name}
+                            ${folder.needs_archive ? '<span class="archive-badge">📦 아카이빙 필요</span>' : ''}
+                        </div>
+                    </div>
+                    <div class="folder-details">
+                        <div><strong>${folder.size_gb} GB</strong></div>
+                        <div>${folder.created_date}</div>
+                        <div>${folder.days_old}일 경과</div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('folder-list').innerHTML = `
+                <div style="padding: 20px; background: #f8f9fa; border-bottom: 1px solid #ddd;">
+                    <h3 style="margin: 0; color: #333;">📁 전체 폴더 목록</h3>
+                    <p style="margin: 5px 0 0 0; color: #666; font-size: 0.9em;">
+                        빨간색 표시는 90일 이상 된 폴더입니다.
+                    </p>
+                </div>
+                ${listHTML}
+            `;
+        }
+
+        // 페이지 로드 시 데이터 로드
+        loadData();
+        
+        // 10분마다 자동 새로고침
+        setInterval(loadData, 10 * 60 * 1000);
+    </script>
+</body>
+</html>

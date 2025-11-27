@@ -1,0 +1,113 @@
+{
+  "timestamp": "2025-11-27T11:10:08.495820",
+  "disk_usage": {
+    "total_tb": 1.0,
+    "used_tb": 0.17,
+    "free_tb": 0.83,
+    "usage_percent": 17.3
+  },
+  "total_folders": 6,
+  "archive_candidates": 1,
+  "folders": [
+    {
+      "name": "user1",
+      "size_gb": 0.0,
+      "created_date": "2025-01-10",
+      "days_old": 320,
+      "needs_archive": true,
+      "path": "/Users/Shared/suuktest/user1"
+    },
+    {
+      "name": "mac2",
+      "size_gb": 6317.22,
+      "created_date": "2025-09-29",
+      "days_old": 58,
+      "needs_archive": false,
+      "path": "/Users/Shared/suuktest/mac2"
+    },
+    {
+      "name": "mac4",
+      "size_gb": 9929.07,
+      "created_date": "2025-09-29",
+      "days_old": 58,
+      "needs_archive": false,
+      "path": "/Users/Shared/suuktest/mac4"
+    },
+    {
+      "name": "mac1",
+      "size_gb": 0.0,
+      "created_date": "2025-11-21",
+      "days_old": 5,
+      "needs_archive": false,
+      "path": "/Users/Shared/suuktest/mac1"
+    },
+    {
+      "name": "mac3",
+      "size_gb": 46181.16,
+      "created_date": "2025-11-25",
+      "days_old": 1,
+      "needs_archive": false,
+      "path": "/Users/Shared/suuktest/mac3"
+    },
+    {
+      "name": "CacheClip",
+      "size_gb": 170.74,
+      "created_date": "2025-11-25",
+      "days_old": 1,
+      "needs_archive": false,
+      "path": "/Users/Shared/suuktest/CacheClip"
+    }
+  ],
+  "archive_list": [
+    {
+      "name": "user1",
+      "size_gb": 0.0,
+      "created_date": "2025-01-10",
+      "days_old": 320,
+      "needs_archive": true,
+      "path": "/Users/Shared/suuktest/user1"
+    }
+  ],
+  "recent_list": [
+    {
+      "name": "mac2",
+      "size_gb": 6317.22,
+      "created_date": "2025-09-29",
+      "days_old": 58,
+      "needs_archive": false,
+      "path": "/Users/Shared/suuktest/mac2"
+    },
+    {
+      "name": "mac4",
+      "size_gb": 9929.07,
+      "created_date": "2025-09-29",
+      "days_old": 58,
+      "needs_archive": false,
+      "path": "/Users/Shared/suuktest/mac4"
+    },
+    {
+      "name": "mac1",
+      "size_gb": 0.0,
+      "created_date": "2025-11-21",
+      "days_old": 5,
+      "needs_archive": false,
+      "path": "/Users/Shared/suuktest/mac1"
+    },
+    {
+      "name": "mac3",
+      "size_gb": 46181.16,
+      "created_date": "2025-11-25",
+      "days_old": 1,
+      "needs_archive": false,
+      "path": "/Users/Shared/suuktest/mac3"
+    },
+    {
+      "name": "CacheClip",
+      "size_gb": 170.74,
+      "created_date": "2025-11-25",
+      "days_old": 1,
+      "needs_archive": false,
+      "path": "/Users/Shared/suuktest/CacheClip"
+    }
+  ]
+}
